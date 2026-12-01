@@ -123,7 +123,6 @@ textarea{min-height:100px;resize:vertical}
     <label id="lBody"><span>Texto</span><textarea id="fBody"></textarea></label>
     <p class="hint" id="hint"></p>
     <div><label style="margin-bottom:6px">Papel</label><div class="papers" id="pps"></div></div>
-    <label><span>Data</span><input type="date" id="fDate"></label>
     <div class="row">
       <button type="button" class="btn del" id="bDel">Apagar</button>
       <button type="button" class="btn" id="bCancel">Cancelar</button>
@@ -169,19 +168,20 @@ function render(){
     const p=PAPERS[n.c]?n.c:'azul',ic=pickIcon(n);
     const head=ic?'<span class="badge" style="background-image:url(img/i-'+ic+'.png)"></span>':'';
     const st=' style="--c:'+PAPERS[p]+';background-image:url(img/p-'+p+'.png)" data-id="'+esc(n.id)+'" tabindex="0"';
-    if(n.t==='frase')return '<article class="card frase"'+st+'>'+head+'<h2>'+esc(n.title)+'</h2>'+(n.body?'<div class="by">'+esc(n.body)+'</div>':'')+'</article>';
+    const h=n.title?'<h2>'+esc(n.title)+'</h2>':'';
+    if(n.t==='frase')return '<article class="card frase"'+st+'>'+head+h+(n.body?'<div class="by">'+esc(n.body)+'</div>':'')+'</article>';
     let mid;
     if(n.t==='tarefa')mid='<ul>'+n.items.map((it,k)=>'<li class="'+(it.ok?'done':'')+'"><button class="box'+(it.ok?' ok':'')+'" data-k="'+k+'" aria-label="Marcar '+esc(it.x)+'" aria-pressed="'+it.ok+'"></button><span>'+esc(it.x)+'</span></li>').join('')+'</ul>';
     else mid='<p>'+esc(n.body)+'</p>';
-    const prog=n.t==='tarefa'?'<span>'+n.items.filter(x=>x.ok).length+'/'+n.items.length+'</span>':'';
-    return '<article class="card"'+st+'>'+head+'<h2>'+esc(n.title)+'</h2>'+mid+'<div class="foot"><span>'+cal+fmt(n.date)+'</span>'+prog+'</div></article>';
+    const foot=n.t==='tarefa'&&n.items.length?'<div class="foot"><span></span><span>'+n.items.filter(x=>x.ok).length+'/'+n.items.length+'</span></div>':'';
+    return '<article class="card"'+st+'>'+head+h+mid+foot+'</article>';
   }).join('');
 }
 
 function setType(t){
   type=t;
   document.querySelectorAll('.tp').forEach(c=>c.setAttribute('aria-pressed',c.dataset.t===t));
-  $('#lTitle span').textContent=t==='frase'?'Frase':'Título';
+  $('#lTitle span').textContent=t==='frase'?'Frase':'Título (opcional)';
   $('#lBody span').textContent=t==='frase'?'Assinatura (opcional)':t==='tarefa'?'Itens':'Texto';
   $('#hint').textContent=t==='tarefa'?'Um item por linha.':t==='frase'?'Curta e forte. Vira um cartaz grande.':'';
   $('#fBody').style.minHeight=t==='frase'?'56px':'100px';
@@ -195,7 +195,6 @@ function open(n){
   setPaper(n?n.c:keys[Math.floor(Math.random()*keys.length)]);
   $('#fTitle').value=n?n.title:'';
   $('#fBody').value=n?(n.t==='tarefa'?n.items.map(i=>i.x).join('\n'):n.body||''):'';
-  $('#fDate').value=n?n.date:today();
   $('#bDel').style.display=n?'':'none';
   $('#dlg').showModal();$('#fTitle').focus();
 }
@@ -206,8 +205,10 @@ function toast(msg,undo){
 
 $('#frm').addEventListener('submit',e=>{
   e.preventDefault();
-  const title=$('#fTitle').value.trim(),body=$('#fBody').value.trim(),date=$('#fDate').value;
-  if(!title){$('#fTitle').focus();return}
+  let title=$('#fTitle').value.trim(),body=$('#fBody').value.trim();
+  const date=editing&&editing.date||today();
+  if(!title&&!body){$('#fBody').focus();return}
+  if(type==='frase'&&!title){title=body;body=''}
   const n={id:editing?editing.id:uid(),t:type,c:paper,title,date};
   if(type==='tarefa'){const old=editing&&editing.items||[];
     n.items=body.split('\n').map(s=>s.trim()).filter(Boolean).map(x=>({x,ok:!!(old.find(o=>o.x===x)||{}).ok}))}
